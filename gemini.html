@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 聊天助手</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f8;
+            --chat-bg: #ffffff;
+            --primary-color: #2563eb;
+            --user-msg-bg: #2563eb;
+            --user-msg-text: #ffffff;
+            --ai-msg-bg: #f1f5f9;
+            --ai-msg-text: #1e293b;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 16px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 720px;
+            height: 90vh;
+            background-color: var(--chat-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            background-color: var(--chat-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-header h1 {
+            font-size: 1.15rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: #64748b;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:hover {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            word-wrap: break-word;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--user-msg-bg);
+            color: var(--user-msg-text);
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            background-color: var(--ai-msg-bg);
+            color: var(--ai-msg-text);
+            border-bottom-left-radius: 2px;
+        }
+
+        .typing-indicator {
+            display: inline-flex;
+            gap: 4px;
+            padding: 4px 0;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #64748b;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .chat-input-area {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--chat-bg);
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .send-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .send-btn:hover {
+            background-color: #1d4ed8;
+        }
+
+        .send-btn:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">
+        <h1><span class="status-dot"></span> AI 靜態聊天助手</h1>
+        <button class="clear-btn" id="clearBtn">清除對話</button>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+        <div class="message ai">你好！這是一個靜態的 AI 聊天介面範例。試著輸入「你好」、「功能」或隨便問我一個問題吧！</div>
+    </div>
+
+    <form class="chat-input-area" id="chatForm">
+        <input type="text" class="chat-input" id="userInput" placeholder="輸入訊息..." autocomplete="off" required>
+        <button type="submit" class="send-btn" id="sendBtn">發送</button>
+    </form>
+</div>
+
+<script>
+    const chatMessages = document.getElementById('chatMessages');
+    const chatForm = document.getElementById('chatForm');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    // 靜態回覆規則（你可以在這裡自訂關鍵字與回覆內容）
+    const responses = [
+        { keywords: ['你好', '哈囉', 'hi', 'hello'], reply: '你好！很高興見到你，今天想聊些什麼呢？' },
+        { keywords: ['功能', '可以做什麼', 'help'], reply: '目前我是純前端的靜態版本，支援打字機回覆效果與關鍵字互動。未來你可以透過 JavaScript 串接 OpenAI 或 Gemini API，讓我變成真正的 AI！' },
+        { keywords: ['github', '部署'], reply: '只要把這份檔案命名為 index.html 上傳到你的 GitHub 倉庫，並在 Settings > Pages 開啟 GitHub Pages，就能免費上線囉！' },
+        { keywords: ['時間', '幾點'], reply: () => `現在的時間是：${new Date().toLocaleTimeString('zh-TW')}。` },
+        { keywords: ['謝謝', '感謝'], reply: '不客氣！有其他問題隨時問我。' }
+    ];
+
+    const fallbackReplies = [
+        '這是個很有趣的想法！不過我目前只是靜態展示機器人，還在學習更多回覆中。',
+        '收到你的訊息了！如果你之後串接真實的 API，我就能更聰明地回答這個問題。',
+        '我懂你的意思了。你可以試著輸入「功能」或「GitHub」看看其他預設回覆！'
+    ];
+
+    // 新增訊息到畫面
+    function appendMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.classList.add('message', sender);
+        msgDiv.textContent = text;
+        chatMessages.appendChild(msgDiv);
+        scrollToBottom();
+        return msgDiv;
+    }
+
+    // 顯示「輸入中...」動畫
+    function showTypingIndicator() {
+        const indicator = document.createElement('div');
+        indicator.classList.add('message', 'ai');
+        indicator.id = 'typingIndicator';
+        indicator.innerHTML = `
+            <div class="typing-indicator">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+            </div>
+        `;
+        chatMessages.appendChild(indicator);
+        scrollToBottom();
+    }
+
+    function removeTypingIndicator() {
+        const indicator = document.getElementById('typingIndicator');
+        if (indicator) indicator.remove();
+    }
+
+    // 打字機效果輸出
+    function typeWriterEffect(text) {
+        const msgDiv = appendMessage('', 'ai');
+        let i = 0;
+        const speed = 30; // 每個字的間隔毫秒數
+
+        function type() {
+            if (i < text.length) {
+                msgDiv.textContent += text.charAt(i);
+                i++;
+                scrollToBottom();
+                setTimeout(type, speed);
+            } else {
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+        type();
+    }
+
+    // 根據輸入內容決定回覆
+    function getBotReply(input) {
+        const lowerInput = input.toLowerCase();
+        for (const item of responses) {
+            if (item.keywords.some(kw => lowerInput.includes(kw))) {
+                return typeof item.reply === 'function' ? item.reply() : item.reply;
+            }
+        }
+        const randomIndex = Math.floor(Math.random() * fallbackReplies.length);
+        return fallbackReplies[randomIndex];
+    }
+
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // 表單送出事件
+    chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        appendMessage(text, 'user');
+        userInput.value = '';
+        sendBtn.disabled = true;
+
+        showTypingIndicator();
+
+        // 模擬 AI 思考延遲（0.8 秒後開始打字回覆）
+        setTimeout(() => {
+            removeTypingIndicator();
+            const reply = getBotReply(text);
+            typeWriterEffect(reply);
+        }, 800);
+    });
+
+    // 清除對話紀錄
+    clearBtn.addEventListener('click', () => {
+        chatMessages.innerHTML = '<div class="message ai">對話已清除。重新開始吧！</div>';
+    });
+</script>
+
+</body>
+</html>
